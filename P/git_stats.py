@@ -578,6 +578,7 @@ def render_table(
         "commits",
         "pct",
         "changed",
+        "pct_lines",
         "delta",
         "first",
         "last",
@@ -592,6 +593,7 @@ def render_table(
         "commits": True,
         "pct": True,
         "changed": True,
+        "pct_lines": True,
         "delta": True,
         "first": False,
         "last": False,
@@ -604,8 +606,9 @@ def render_table(
     HEADER_FULL = {
         "author": "Auteur",
         "commits": "Commits",
-        "pct": "%",
+        "pct": "% com.",
         "changed": "Lignes chg.",
+        "pct_lines": "% proj.",
         "delta": "+Ajout / -Suppr",
         "first": "1er commit",
         "last": "Dernier commit",
@@ -618,8 +621,9 @@ def render_table(
     HEADER_COMPACT = {
         "author": "Auteur",
         "commits": "Commits",
-        "pct": "%",
+        "pct": "% com.",
         "changed": "Lignes chg.",
+        "pct_lines": "% proj.",
         "delta": "+Ajout/-Suppr",
         "first": "1er commit",
         "last": "Dernier commit",
@@ -632,8 +636,9 @@ def render_table(
     HEADER_TIGHT = {
         "author": "Auteur",
         "commits": "Com.",
-        "pct": "%",
+        "pct": "%c",
         "changed": "Lignes",
+        "pct_lines": "% pr.",
         "delta": "+/-",
         "first": "1er",
         "last": "Dernier",
@@ -677,6 +682,13 @@ def render_table(
                     val = fmt_int(entry["total_changed"] if is_total else entry["changed"])
                     plain.append(val)
                     colored.append(f"{BOLD if is_total else ''}{YELLOW}{val}{RESET}")
+                elif col == "pct_lines":
+                    if is_total:
+                        val = "100%" if entry["total_changed"] else "0%"
+                    else:
+                        val = f"{entry['pct_lines']:.1f}%"
+                    plain.append(val)
+                    colored.append(f"{BOLD}{val}{RESET}" if is_total else val)
                 elif col == "delta":
                     add_v = fmt_int(entry["total_added"] if is_total else entry["added"])
                     del_v = fmt_int(entry["total_deleted"] if is_total else entry["deleted"])
@@ -740,7 +752,7 @@ def render_table(
         (ALL_COLS, "short", HEADER_TIGHT, True),
     ]
     # Retirer progressivement les colonnes secondaires si le terminal est plus étroit
-    drop_order = ["days", "files", "pct", "delta"]
+    drop_order = ["days", "files", "pct", "delta", "freq"]
     cur_cols = list(ALL_COLS)
     for drop_col in drop_order:
         cur_cols = [c for c in cur_cols if c != drop_col]
@@ -863,6 +875,7 @@ def render_csv(rows: list[dict]) -> str:
             "merges",
             "pct_commits",
             "lignes_changees",
+            "pct_lignes",
             "lignes_ajoutees",
             "lignes_supprimees",
             "premier_commit",
@@ -883,6 +896,7 @@ def render_csv(rows: list[dict]) -> str:
                 r["merges"],
                 f"{r['pct_commits']:.2f}",
                 r["changed"],
+                f"{r['pct_lines']:.2f}",
                 r["added"],
                 r["deleted"],
                 fmt_ts(r["first_ts"]),
